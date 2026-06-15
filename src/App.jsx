@@ -1,6 +1,6 @@
-import { useState, useContext, createContext } from "react";
+import { useState, useContext, createContext, useEffect } from "react";
 
-const API_URL = "http://localhost:3000/api";
+const API_URL = "http://localhost:8080/api";
 
 // ─── AUTH CONTEXT ──────────────────────────────────────────────────────────
 const AuthContext = createContext(null);
@@ -12,10 +12,11 @@ function AuthProvider({ children }) {
   });
   const [token, setToken] = useState(() => localStorage.getItem("token") || null);
 
-  const login = (userData, jwt) => {
-    setUser(userData); setToken(jwt);
+  const login = (userData) => {
+    setUser(userData);
+    setToken("autenticado");
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", jwt);
+    localStorage.setItem("token", "autenticado");
   };
   const logout = () => {
     setUser(null); setToken(null);
@@ -39,7 +40,6 @@ const css = `
     color: #111;
   }
 
-  /* AUTH */
   .auth-page {
     min-height: 100vh;
     display: flex; flex-direction: column;
@@ -62,7 +62,6 @@ const css = `
   .auth-card-title { font-size: 20px; font-weight: 700; color: #111; margin-bottom: 4px; letter-spacing: -0.02em; }
   .auth-card-sub { font-size: 14px; color: #888; margin-bottom: 28px; }
 
-  /* FIELDS */
   .field { margin-bottom: 16px; }
   .field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; }
   .field input {
@@ -86,18 +85,10 @@ const css = `
   .btn:active { transform: scale(0.98); }
   .btn:disabled { background: #aaa; cursor: not-allowed; }
 
-  .auth-switch { margin-top: 20px; text-align: center; font-size: 13px; color: #888; }
-  .auth-switch button {
-    background: none; border: none; color: #111; font-weight: 600;
-    cursor: pointer; font-family: inherit; font-size: 13px;
-    text-decoration: underline; text-underline-offset: 2px;
-  }
-
   .alert { padding: 11px 14px; border-radius: 9px; font-size: 13px; margin-bottom: 18px; font-weight: 500; border: 1.5px solid; }
   .alert-error { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
   .alert-success { background: #f0fff4; color: #276749; border-color: #c6f6d5; }
 
-  /* DASHBOARD LAYOUT */
   .dash { min-height: 100vh; background: #f5f5f7; display: flex; flex-direction: column; }
   .dash-nav {
     background: #fff; border-bottom: 1px solid #ebebeb;
@@ -120,7 +111,6 @@ const css = `
   }
   .btn-logout:hover { border-color: #111; color: #111; }
 
-  /* TABLA */
   .dash-body { max-width: 1000px; margin: 0 auto; padding: 36px 24px; width: 100%; }
   .dash-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -138,22 +128,13 @@ const css = `
   }
   .btn-add:hover { background: #333; }
 
-  .table-wrap {
-    background: #fff; border: 1px solid #ebebeb;
-    border-radius: 14px; overflow: hidden;
-  }
-
-  .search-bar {
-    padding: 14px 20px;
-    border-bottom: 1px solid #f0f0f0;
-  }
+  .table-wrap { background: #fff; border: 1px solid #ebebeb; border-radius: 14px; overflow: hidden; }
+  .search-bar { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; }
   .search-bar input {
-    width: 100%; max-width: 280px;
-    padding: 9px 14px;
+    width: 100%; max-width: 280px; padding: 9px 14px;
     border: 1.5px solid #e0e0e0; border-radius: 9px;
     font-size: 14px; font-family: inherit; outline: none;
-    background: #fafafa; color: #111;
-    transition: border-color 0.15s;
+    background: #fafafa; color: #111; transition: border-color 0.15s;
   }
   .search-bar input:focus { border-color: #111; background: #fff; }
 
@@ -162,8 +143,7 @@ const css = `
   thead th {
     padding: 12px 20px; text-align: left;
     font-size: 11px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.07em; color: #888;
-    border-bottom: 1px solid #ebebeb;
+    letter-spacing: 0.07em; color: #888; border-bottom: 1px solid #ebebeb;
   }
   tbody tr { border-bottom: 1px solid #f5f5f5; transition: background 0.1s; }
   tbody tr:last-child { border-bottom: none; }
@@ -178,13 +158,6 @@ const css = `
   .td-name { display: flex; align-items: center; gap: 12px; }
   .td-name-text { font-weight: 600; color: #111; }
 
-  .badge {
-    display: inline-flex; align-items: center;
-    padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
-  }
-  .badge-active { background: #f0fff4; color: #276749; }
-  .badge-inactive { background: #fff5f5; color: #c53030; }
-
   .actions { display: flex; gap: 8px; }
   .btn-edit {
     padding: 6px 14px; border: 1.5px solid #e0e0e0; border-radius: 7px;
@@ -198,23 +171,18 @@ const css = `
     cursor: pointer; font-family: inherit; transition: all 0.15s;
   }
   .btn-del:hover { background: #e53e3e; color: #fff; border-color: #e53e3e; }
-
   .table-empty { padding: 48px 20px; text-align: center; color: #aaa; font-size: 14px; }
 
-  /* MODAL */
   .modal-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.35);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.35);
     display: flex; align-items: center; justify-content: center;
-    z-index: 100; padding: 24px;
-    animation: fadeIn 0.15s ease;
+    z-index: 100; padding: 24px; animation: fadeIn 0.15s ease;
   }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   .modal {
     background: #fff; border-radius: 16px; padding: 32px;
     width: 100%; max-width: 420px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
-    animation: slideUp 0.2s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15); animation: slideUp 0.2s ease;
   }
   @keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   .modal-title { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 20px; letter-spacing: -0.02em; }
@@ -233,7 +201,6 @@ const css = `
   .btn-save:hover { background: #333; }
   .btn-save:disabled { background: #aaa; cursor: not-allowed; }
 
-  /* CONFIRM */
   .confirm-text { font-size: 14px; color: #555; margin-bottom: 8px; line-height: 1.5; }
   .confirm-name { font-weight: 700; color: #111; }
   .btn-confirm-del {
@@ -251,27 +218,10 @@ const css = `
   }
 `;
 
-// ─── VALIDACIONES ──────────────────────────────────────────────────────────
-const validateLogin = ({ email, password }) => {
-  const e = {};
-  if (!email) e.email = "Campo obligatorio";
-  else if (!/\S+@\S+\.\S+/.test(email)) e.email = "Email inválido";
-  if (!password) e.password = "Campo obligatorio";
-  return e;
-};
-
-const validateUser = ({ nombre, email }) => {
-  const e = {};
-  if (!nombre || !nombre.trim()) e.nombre = "Campo obligatorio";
-  if (!email) e.email = "Campo obligatorio";
-  else if (!/\S+@\S+\.\S+/.test(email)) e.email = "Email inválido";
-  return e;
-};
-
 // ─── LOGIN ─────────────────────────────────────────────────────────────────
-function Login({ onSwitch }) {
+function Login() {
   const { login } = useAuth();
-  const [f, setF] = useState({ email: "", password: "" });
+  const [f, setF] = useState({ username: "", password: "" });
   const [errors, setErrors] = useState({});
   const [apiErr, setApiErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -280,180 +230,112 @@ function Login({ onSwitch }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    const errs = validateLogin(f);
+    const errs = {};
+    if (!f.username) errs.username = "Campo obligatorio";
+    if (!f.password) errs.password = "Campo obligatorio";
     if (Object.keys(errs).length) return setErrors(errs);
+
     setLoading(true);
     try {
-      /* CONECTAR BACKEND:
       const res = await fetch(`${API_URL}/auth/login`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: f.email, password: f.password })
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: f.username, password: f.password })
       });
+      if (!res.ok) throw new Error("Credenciales inválidas");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al iniciar sesión");
-      login(data.user, data.token);
-      */
-      await new Promise(r => setTimeout(r, 700));
-      if (f.email === "test@test.cl" && f.password === "123456") {
-        login({ nombre: "Admin", email: f.email }, "jwt-simulado");
-      } else {
-        throw new Error("Credenciales incorrectas. Prueba: test@test.cl / 123456");
-      }
-    } catch (err) { setApiErr(err.message); }
-    finally { setLoading(false); }
+      login(data);
+    } catch (err) {
+      setApiErr(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <>
-      <p className="auth-card-title">Iniciar sesión</p>
-      <p className="auth-card-sub">Ingresa tus datos para continuar</p>
-      {apiErr && <div className="alert alert-error">{apiErr}</div>}
-      <form onSubmit={submit}>
-        <div className="field">
-          <label>Correo electrónico</label>
-          <input type="email" placeholder="correo@ejemplo.com" value={f.email} onChange={set("email")} className={errors.email ? "err" : ""} />
-          {errors.email && <p className="field-err">{errors.email}</p>}
+    <div className="auth-page">
+      <div className="auth-logo">
+        <div className="auth-logo-mark">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
         </div>
-        <div className="field">
-          <label>Contraseña</label>
-          <input type="password" placeholder="••••••••" value={f.password} onChange={set("password")} className={errors.password ? "err" : ""} />
-          {errors.password && <p className="field-err">{errors.password}</p>}
-        </div>
-        <button className="btn" disabled={loading}>{loading ? "Ingresando..." : "Ingresar"}</button>
-      </form>
-      <div className="auth-switch">
-        ¿No tienes cuenta? <button onClick={onSwitch}>Regístrate aquí</button>
+        <h1>Sistema de Usuarios</h1>
       </div>
-    </>
-  );
-}
-
-function Register({ onSwitch }) {
-  const [f, setF] = useState({ nombre: "", email: "", password: "", confirm: "" });
-  const [errors, setErrors] = useState({});
-  const [apiErr, setApiErr] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const set = (k) => (e) => { setF(p => ({ ...p, [k]: e.target.value })); setErrors(p => ({ ...p, [k]: "" })); setApiErr(""); };
-
-  const validateReg = ({ nombre, email, password, confirm }) => {
-    const e = {};
-    if (!nombre) e.nombre = "Campo obligatorio";
-    if (!email) e.email = "Campo obligatorio";
-    else if (!/\S+@\S+\.\S+/.test(email)) e.email = "Email inválido";
-    if (!password) e.password = "Campo obligatorio";
-    else if (password.length < 6) e.password = "Mínimo 6 caracteres";
-    if (password !== confirm) e.confirm = "Las contraseñas no coinciden";
-    return e;
-  };
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const errs = validateReg(f);
-    if (Object.keys(errs).length) return setErrors(errs);
-    setLoading(true);
-    try {
-      /* CONECTAR BACKEND:
-      const res = await fetch(`${API_URL}/auth/register`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre: f.nombre, email: f.email, password: f.password })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al registrarse");
-      */
-      await new Promise(r => setTimeout(r, 700));
-      setSuccess(true);
-      setTimeout(onSwitch, 1500);
-    } catch (err) { setApiErr(err.message); }
-    finally { setLoading(false); }
-  };
-
-  if (success) return (
-    <div className="alert alert-success" style={{ textAlign: "center", padding: "24px 14px" }}>
-      ✓ Cuenta creada. Redirigiendo al login...
+      <div className="auth-card">
+        <p className="auth-card-title">Iniciar sesión</p>
+        <p className="auth-card-sub">Ingresa tus datos para continuar</p>
+        {apiErr && <div className="alert alert-error">{apiErr}</div>}
+        <form onSubmit={submit}>
+          <div className="field">
+            <label>Usuario</label>
+            <input type="text" placeholder="Tu usuario" value={f.username} onChange={set("username")} className={errors.username ? "err" : ""} />
+            {errors.username && <p className="field-err">{errors.username}</p>}
+          </div>
+          <div className="field">
+            <label>Contraseña</label>
+            <input type="password" placeholder="••••••••" value={f.password} onChange={set("password")} className={errors.password ? "err" : ""} />
+            {errors.password && <p className="field-err">{errors.password}</p>}
+          </div>
+          <button className="btn" disabled={loading}>{loading ? "Ingresando..." : "Ingresar"}</button>
+        </form>
+      </div>
     </div>
-  );
-
-  return (
-    <>
-      <p className="auth-card-title">Crear cuenta</p>
-      <p className="auth-card-sub">Completa los datos para registrarte</p>
-      {apiErr && <div className="alert alert-error">{apiErr}</div>}
-      <form onSubmit={submit}>
-        <div className="field">
-          <label>Nombre completo</label>
-          <input type="text" placeholder="Tu nombre" value={f.nombre} onChange={set("nombre")} className={errors.nombre ? "err" : ""} />
-          {errors.nombre && <p className="field-err">{errors.nombre}</p>}
-        </div>
-        <div className="field">
-          <label>Correo electrónico</label>
-          <input type="email" placeholder="correo@ejemplo.com" value={f.email} onChange={set("email")} className={errors.email ? "err" : ""} />
-          {errors.email && <p className="field-err">{errors.email}</p>}
-        </div>
-        <div className="field">
-          <label>Contraseña</label>
-          <input type="password" placeholder="Mínimo 6 caracteres" value={f.password} onChange={set("password")} className={errors.password ? "err" : ""} />
-          {errors.password && <p className="field-err">{errors.password}</p>}
-        </div>
-        <div className="field">
-          <label>Confirmar contraseña</label>
-          <input type="password" placeholder="Repite tu contraseña" value={f.confirm} onChange={set("confirm")} className={errors.confirm ? "err" : ""} />
-          {errors.confirm && <p className="field-err">{errors.confirm}</p>}
-        </div>
-        <button className="btn" disabled={loading}>{loading ? "Creando..." : "Crear cuenta"}</button>
-      </form>
-      <div className="auth-switch">
-        ¿Ya tienes cuenta? <button onClick={onSwitch}>Inicia sesión</button>
-      </div>
-    </>
   );
 }
 
 // ─── MODAL USUARIO ─────────────────────────────────────────────────────────
-function UserModal({ user, onClose, onSave }) {
+function UserModal({ usuario, onClose, onSave }) {
   const [f, setF] = useState({
-    nombre: user?.nombre || "",
-    email: user?.email || "",
-    rol: user?.rol || "Usuario",
-    activo: user?.activo ?? true,
+    nombre: usuario?.nombre || "",
+    email: usuario?.email || "",
+    username: usuario?.username || "",
+    password: "",
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [apiErr, setApiErr] = useState("");
 
-  const set = (k) => (e) => {
-    const val = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-    setF(p => ({ ...p, [k]: val }));
-    setErrors(p => ({ ...p, [k]: "" }));
-  };
+  const set = (k) => (e) => { setF(p => ({ ...p, [k]: e.target.value })); setErrors(p => ({ ...p, [k]: "" })); };
 
   const submit = async (e) => {
     e.preventDefault();
-    const errs = validateUser(f);
+    const errs = {};
+    if (!f.nombre) errs.nombre = "Campo obligatorio";
+    if (!f.email || !/\S+@\S+\.\S+/.test(f.email)) errs.email = "Email inválido";
+    if (!f.username) errs.username = "Campo obligatorio";
+    if (!usuario && !f.password) errs.password = "Campo obligatorio";
     if (Object.keys(errs).length) return setErrors(errs);
+
     setLoading(true);
     try {
-      /* CONECTAR BACKEND:
-      const method = user ? "PUT" : "POST";
-      const url = user ? `${API_URL}/usuarios/${user.id}` : `${API_URL}/usuarios`;
+      const method = usuario ? "PUT" : "POST";
+      const url = usuario ? `${API_URL}/usuarios/${usuario.id}` : `${API_URL}/usuarios`;
+      const body = usuario
+        ? { nombre: f.nombre, email: f.email, username: f.username, password: f.password || usuario.password }
+        : f;
+
       const res = await fetch(url, {
-        method, headers: { "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        body: JSON.stringify(f)
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
       });
+      if (!res.ok) throw new Error("Error al guardar");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
       onSave(data);
-      */
-      await new Promise(r => setTimeout(r, 500));
-      onSave({ ...f, id: user?.id || Date.now() });
-    } finally { setLoading(false); }
+    } catch (err) {
+      setApiErr(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
-        <p className="modal-title">{user ? "Editar usuario" : "Agregar usuario"}</p>
+        <p className="modal-title">{usuario ? "Editar usuario" : "Agregar usuario"}</p>
+        {apiErr && <div className="alert alert-error">{apiErr}</div>}
         <form onSubmit={submit}>
           <div className="field">
             <label>Nombre completo</label>
@@ -461,17 +343,19 @@ function UserModal({ user, onClose, onSave }) {
             {errors.nombre && <p className="field-err">{errors.nombre}</p>}
           </div>
           <div className="field">
-            <label>Correo electrónico</label>
+            <label>Email</label>
             <input type="email" placeholder="correo@ejemplo.com" value={f.email} onChange={set("email")} className={errors.email ? "err" : ""} />
             {errors.email && <p className="field-err">{errors.email}</p>}
           </div>
           <div className="field">
-            <label>Rol</label>
-            <input type="text" placeholder="Usuario, Admin, Editor..." value={f.rol} onChange={set("rol")} />
+            <label>Usuario</label>
+            <input type="text" placeholder="username" value={f.username} onChange={set("username")} className={errors.username ? "err" : ""} />
+            {errors.username && <p className="field-err">{errors.username}</p>}
           </div>
-          <div className="field" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <input type="checkbox" id="activo" checked={f.activo} onChange={set("activo")} style={{ width: "auto", accentColor: "#111" }} />
-            <label htmlFor="activo" style={{ marginBottom: 0, cursor: "pointer" }}>Usuario activo</label>
+          <div className="field">
+            <label>{usuario ? "Nueva contraseña (opcional)" : "Contraseña"}</label>
+            <input type="password" placeholder="••••••••" value={f.password} onChange={set("password")} className={errors.password ? "err" : ""} />
+            {errors.password && <p className="field-err">{errors.password}</p>}
           </div>
           <div className="modal-actions">
             <button type="button" className="btn-cancel" onClick={onClose}>Cancelar</button>
@@ -484,15 +368,20 @@ function UserModal({ user, onClose, onSave }) {
 }
 
 // ─── MODAL CONFIRMAR ELIMINAR ──────────────────────────────────────────────
-function ConfirmModal({ user, onClose, onConfirm }) {
+function ConfirmModal({ usuario, onClose, onConfirm }) {
   const [loading, setLoading] = useState(false);
 
   const handle = async () => {
     setLoading(true);
     try {
-      await new Promise(r => setTimeout(r, 400));
-      onConfirm(user.id);
-    } finally { setLoading(false); }
+      const res = await fetch(`${API_URL}/usuarios/${usuario.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Error al eliminar");
+      onConfirm(usuario.id);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -501,7 +390,7 @@ function ConfirmModal({ user, onClose, onConfirm }) {
         <p className="modal-title">Eliminar usuario</p>
         <p className="confirm-text">
           ¿Estás seguro de que quieres eliminar a{" "}
-          <span className="confirm-name">{user.nombre}</span>?
+          <span className="confirm-name">{usuario.nombre}</span>?
           Esta acción no se puede deshacer.
         </p>
         <div className="modal-actions">
@@ -515,30 +404,32 @@ function ConfirmModal({ user, onClose, onConfirm }) {
   );
 }
 
-// ─── DATOS INICIALES ───────────────────────────────────────────────────────
-const USUARIOS_INICIALES = [
-  { id: 1, nombre: "Ana García",  email: "ana@ejemplo.com",    rol: "Admin",   activo: true },
-  { id: 2, nombre: "Luis Pérez",  email: "luis@ejemplo.com",   rol: "Editor",  activo: true },
-  { id: 3, nombre: "Sofía Mora",  email: "sofia@ejemplo.com",  rol: "Usuario", activo: false },
-  { id: 4, nombre: "Carlos Ruiz", email: "carlos@ejemplo.com", rol: "Usuario", activo: true },
-];
-
+// ─── DASHBOARD ─────────────────────────────────────────────────────────────
 function Dashboard() {
   const { user, logout } = useAuth();
-  const [usuarios, setUsuarios] = useState(USUARIOS_INICIALES);
+  const [usuarios, setUsuarios] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [modalEditar, setModalEditar] = useState(null);
   const [modalEliminar, setModalEliminar] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [apiErr, setApiErr] = useState("");
+
+  useEffect(() => {
+    fetch(`${API_URL}/usuarios`)
+      .then(r => r.json())
+      .then(data => { setUsuarios(data); setCargando(false); })
+      .catch(() => { setApiErr("No se pudo conectar al servidor"); setCargando(false); });
+  }, []);
 
   const filtrados = usuarios.filter(u =>
-    u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-    u.email.toLowerCase().includes(busqueda.toLowerCase()) ||
-    u.rol.toLowerCase().includes(busqueda.toLowerCase())
+    u.nombre?.toLowerCase().includes(busqueda.toLowerCase()) ||
+    u.email?.toLowerCase().includes(busqueda.toLowerCase()) ||
+    u.username?.toLowerCase().includes(busqueda.toLowerCase())
   );
 
   const handleGuardar = (data) => {
     if (modalEditar === "nuevo") {
-      setUsuarios(p => [...p, { ...data, id: Date.now() }]);
+      setUsuarios(p => [...p, data]);
     } else {
       setUsuarios(p => p.map(u => u.id === data.id ? data : u));
     }
@@ -550,7 +441,7 @@ function Dashboard() {
     setModalEliminar(null);
   };
 
-  const inicial = user?.nombre?.charAt(0).toUpperCase() || "A";
+  const inicial = user?.nombre?.charAt(0).toUpperCase() || user?.username?.charAt(0).toUpperCase() || "A";
 
   return (
     <div className="dash">
@@ -558,7 +449,7 @@ function Dashboard() {
         <span className="dash-nav-brand">Sistema de Usuarios</span>
         <div className="dash-nav-right">
           <div className="dash-avatar">{inicial}</div>
-          <span className="dash-username">{user?.nombre}</span>
+          <span className="dash-username">{user?.nombre || user?.username}</span>
           <button className="btn-logout" onClick={logout}>Salir</button>
         </div>
       </nav>
@@ -577,35 +468,37 @@ function Dashboard() {
           </button>
         </div>
 
+        {apiErr && <div className="alert alert-error">{apiErr}</div>}
+
         <div className="table-wrap">
           <div className="search-bar">
-            <input type="text" placeholder="Buscar por nombre, email o rol..."
+            <input type="text" placeholder="Buscar por nombre, email o usuario..."
               value={busqueda} onChange={e => setBusqueda(e.target.value)} />
           </div>
           <table>
             <thead>
               <tr>
-                <th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Usuario</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {filtrados.length === 0 ? (
-                <tr><td colSpan="5" className="table-empty">No se encontraron usuarios</td></tr>
+              {cargando ? (
+                <tr><td colSpan="4" className="table-empty">Cargando usuarios...</td></tr>
+              ) : filtrados.length === 0 ? (
+                <tr><td colSpan="4" className="table-empty">No se encontraron usuarios</td></tr>
               ) : filtrados.map(u => (
                 <tr key={u.id}>
                   <td>
                     <div className="td-name">
-                      <div className="td-avatar">{u.nombre.charAt(0).toUpperCase()}</div>
+                      <div className="td-avatar">{u.nombre?.charAt(0).toUpperCase()}</div>
                       <span className="td-name-text">{u.nombre}</span>
                     </div>
                   </td>
                   <td style={{ color: "#555" }}>{u.email}</td>
-                  <td style={{ color: "#555" }}>{u.rol}</td>
-                  <td>
-                    <span className={`badge ${u.activo ? "badge-active" : "badge-inactive"}`}>
-                      {u.activo ? "Activo" : "Inactivo"}
-                    </span>
-                  </td>
+                  <td style={{ color: "#555" }}>{u.username}</td>
                   <td>
                     <div className="actions">
                       <button className="btn-edit" onClick={() => setModalEditar(u)}>Editar</button>
@@ -620,37 +513,19 @@ function Dashboard() {
       </div>
 
       {modalEditar && (
-        <UserModal user={modalEditar === "nuevo" ? null : modalEditar}
-          onClose={() => setModalEditar(null)} onSave={handleGuardar} />
+        <UserModal
+          usuario={modalEditar === "nuevo" ? null : modalEditar}
+          onClose={() => setModalEditar(null)}
+          onSave={handleGuardar}
+        />
       )}
       {modalEliminar && (
-        <ConfirmModal user={modalEliminar}
-          onClose={() => setModalEliminar(null)} onConfirm={handleEliminar} />
+        <ConfirmModal
+          usuario={modalEliminar}
+          onClose={() => setModalEliminar(null)}
+          onConfirm={handleEliminar}
+        />
       )}
-    </div>
-  );
-}
-
-// ─── AUTH SCREEN ───────────────────────────────────────────────────────────
-function AuthScreen() {
-  const [view, setView] = useState("login");
-  return (
-    <div className="auth-page">
-      <div className="auth-logo">
-        <div className="auth-logo-mark">
-          <svg viewBox="0 0 24 24">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-        </div>
-        <h1>Sistema de Usuarios</h1>
-      </div>
-      <div className="auth-card">
-        {view === "login"
-          ? <Login onSwitch={() => setView("register")} />
-          : <Register onSwitch={() => setView("login")} />
-        }
-      </div>
     </div>
   );
 }
@@ -667,5 +542,5 @@ export default function App() {
 
 function Router() {
   const { isAuth } = useAuth();
-  return isAuth ? <Dashboard /> : <AuthScreen />;
+  return isAuth ? <Dashboard /> : <Login />;
 }
